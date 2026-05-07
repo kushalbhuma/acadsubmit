@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('guide_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('guide_students') }}" class="nav-item"><i class="fas fa-users"></i><span>My Students</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('guide_documents') }}" class="nav-item"><i class="fas fa-file-alt"></i><span>Document Review</span></a>
+<a href="{{ url_for('schedule_review') }}" class="nav-item"><i class="fas fa-calendar-plus"></i><span>Schedule Review</span></a>
+<a href="{{ url_for('guide_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conference Mgr</span></a>
+<a href="{{ url_for('guide_analytics') }}" class="nav-item active"><i class="fas fa-chart-bar"></i><span>Analytics</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('guide_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<!-- AVAILABILITY TOGGLE -->
+<div class="card mb-20">
+    <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;padding:18px 24px;">
+        <div>
+            <h3 style="font-size:0.95rem;font-weight:700;color:var(--primary);margin-bottom:3px;">Availability Status</h3>
+            <p style="font-size:0.82rem;color:var(--text-light);">Control whether students can send you new guide requests</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+            <span class="badge {{ 'badge-success' if gprofile and gprofile.available else 'badge-danger' }}">{{ 'Available' if gprofile and gprofile.available else 'Unavailable' }}</span>
+            <form method="POST" action="{{ url_for('set_availability') }}" style="display:inline;">
+                <input type="hidden" name="available" value="{{ '0' if gprofile and gprofile.available else '1' }}">
+                <button type="submit" class="btn {{ 'btn-danger' if gprofile and gprofile.available else 'btn-success' }} btn-sm">
+                    <i class="fas {{ 'fa-times-circle' if gprofile and gprofile.available else 'fa-check-circle' }}"></i>
+                    {{ 'Set Unavailable' if gprofile and gprofile.available else 'Set Available' }}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="stats-grid mb-28">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+        <div class="stat-content"><p>Total Students</p><h2>{{ student_analytics | length }}</h2></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-trophy"></i></div>
+        <div class="stat-content"><p>Completed</p><h2>{{ student_analytics | selectattr('status','eq','completed') | list | length }}</h2></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange"><i class="fas fa-file-alt"></i></div>
+        <div class="stat-content"><p>Total Docs Reviewed</p><h2>{{ student_analytics | sum(attribute='doc_count') }}</h2></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon red"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="stat-content"><p>High Risk Students</p><h2>{{ student_analytics | selectattr('risk.category','eq','High') | list | length }}</h2></div>
+    </div>
+</div>
+
+<!-- STUDENT ANALYTICS TABLE -->
+<div class="card mb-20">
+    <div class="card-header"><h3><i class="fas fa-chart-bar" style="color:var(--primary-light);margin-right:8px;"></i>Student Analytics</h3></div>
+    {% if student_analytics %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Student</th><th>Project</th><th>Progress</th><th>Risk</th><th>Risk Score</th><th>Delay Prob</th><th>Docs</th><th>Reviews</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for sa in student_analytics %}
+                <tr>
+                    <td><strong>{{ sa.name }}</strong></td>
+                    <td style="font-size:0.80rem;max-width:150px;">{{ sa.project_title or '—' }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <div class="progress-bar-wrap" style="width:80px;"><div class="progress-bar {{ 'green' if sa.progress >= 70 else ('blue' if sa.progress >= 40 else 'orange') }}" style="width:{{ sa.progress }}%"></div></div>
+                            <span style="font-size:0.8rem;font-weight:700;color:var(--primary);">{{ sa.progress }}%</span>
+                        </div>
+                    </td>
+                    <td><span class="risk-{{ sa.risk.category | lower }}">{{ sa.risk.category }}</span></td>
+                    <td><strong style="color:{{ '#e74c3c' if sa.risk.category == 'High' else ('#f39c12' if sa.risk.category == 'Medium' else '#27ae60') }};">{{ sa.risk.score }}/100</strong></td>
+                    <td style="font-size:0.85rem;color:var(--text);">{{ sa.risk.delay_prob }}%</td>
+                    <td style="text-align:center;"><strong>{{ sa.doc_count }}</strong></td>
+                    <td style="text-align:center;"><strong>{{ sa.review_count }}</strong></td>
+                    <td><span class="badge {{ 'badge-success' if sa.status == 'completed' else 'badge-info' }}">{{ sa.status | capitalize }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-chart-bar"></i><p>No student data available</p></div>
+    {% endif %}
+</div>
+
+<!-- CHART -->
+{% if student_analytics %}
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-chart-bar" style="color:var(--accent);margin-right:8px;"></i>Student Progress Chart</h3></div>
+    <div class="card-body"><canvas id="progressChart" height="80"></canvas></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if student_analytics %}
+<script>
+const ctx = document.getElementById('progressChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ student_analytics | map(attribute='name') | list | tojson }},
+        datasets: [{
+            label: 'Progress %',
+            data: {{ student_analytics | map(attribute='progress') | list | tojson }},
+            backgroundColor: {{ student_analytics | map(attribute='progress') | map('int') | list | tojson }}.map(v => v >= 70 ? 'rgba(39,174,96,0.7)' : v >= 40 ? 'rgba(41,128,185,0.7)' : 'rgba(230,126,34,0.7)'),
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { min: 0, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

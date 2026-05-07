@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Feedback{% endblock %}
+{% block page_title %}Feedback{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('student_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('student_project') }}" class="nav-item"><i class="fas fa-project-diagram"></i><span>My Project</span></a>
+<a href="{{ url_for('student_guides') }}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i><span>Guide List</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('student_documents') }}" class="nav-item"><i class="fas fa-file-upload"></i><span>Submit Documents</span></a>
+<a href="{{ url_for('student_reviews') }}" class="nav-item"><i class="fas fa-calendar-check"></i><span>Review Schedule</span></a>
+<a href="{{ url_for('student_feedback') }}" class="nav-item active"><i class="fas fa-comments"></i><span>Feedback</span></a>
+<a href="{{ url_for('student_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conferences</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('student_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+{% if feedbacks %}
+<div style="display:flex;flex-direction:column;gap:16px;">
+    {% for fb in feedbacks %}
+    <div class="card">
+        <div class="card-body">
+            <div style="display:flex;align-items:flex-start;gap:14px;">
+                <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#2a5298,#1a3a5c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;font-weight:700;flex-shrink:0;">{{ fb.guide_name[0] }}</div>
+                <div style="flex:1;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+                        <div>
+                            <p style="font-size:0.9rem;font-weight:700;color:var(--primary);">{{ fb.guide_name }}</p>
+                            <p style="font-size:0.75rem;color:var(--text-light);">{{ fb.created_at[:16] }}</p>
+                        </div>
+                        <span class="badge {{ 'badge-success' if fb.type == 'completion' else ('badge-primary' if fb.type == 'review' else 'badge-info') }}">
+                            <i class="fas {{ 'fa-trophy' if fb.type == 'completion' else ('fa-calendar-check' if fb.type == 'review' else 'fa-file-alt') }}"></i>
+                            {{ fb.type | capitalize }}
+                        </span>
+                    </div>
+                    <div style="background:{{ 'linear-gradient(135deg,rgba(39,174,96,0.08),rgba(39,174,96,0.03))' if fb.type == 'completion' else '#f8fafc' }};border-radius:10px;padding:14px;border-left:3px solid {{ '#27ae60' if fb.type == 'completion' else ('var(--primary-light)' if fb.type == 'review' else 'var(--info)') }};">
+                        <p style="font-size:0.88rem;color:var(--text);line-height:1.65;">{{ fb.message }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state" style="padding:60px;"><i class="fas fa-comment-dots" style="font-size:3rem;"></i><p>No feedback received yet.<br><span style="font-size:0.8rem;">Feedback from your guide will appear here after document reviews and review sessions.</span></p></div></div>
+{% endif %}
+{% endblock %}

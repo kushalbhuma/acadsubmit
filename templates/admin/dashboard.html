@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Administration</span>
+<a href="{{ url_for('admin_dashboard') }}" class="nav-item active"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+<a href="{{ url_for('admin_users') }}" class="nav-item"><i class="fas fa-users-cog"></i><span>Users</span></a>
+<a href="{{ url_for('admin_allocation') }}" class="nav-item"><i class="fas fa-sitemap"></i><span>Guide Allocation</span></a>
+<a href="{{ url_for('admin_blockchain') }}" class="nav-item"><i class="fas fa-link"></i><span>Blockchain</span></a>
+<a href="{{ url_for('admin_analytics') }}" class="nav-item"><i class="fas fa-chart-pie"></i><span>Analytics</span></a>
+{% endblock %}
+{% block content %}
+<div style="background:linear-gradient(135deg,#1a3a5c,#2a5298);border-radius:16px;padding:28px 32px;margin-bottom:24px;color:#fff;display:flex;align-items:center;justify-content:space-between;">
+    <div>
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;margin-bottom:4px;">Admin Control Panel</h2>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.88rem;">Full platform oversight — users, allocations, blockchain & analytics</p>
+    </div>
+    <div style="text-align:right;">
+        <i class="fas fa-shield-alt" style="font-size:2.5rem;color:rgba(230,126,34,0.7);"></i>
+    </div>
+</div>
+
+<div class="stats-grid mb-28">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-user-graduate"></i></div>
+        <div class="stat-content"><p>Total Students</p><h2>{{ total_students }}</h2><small>Registered</small></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-chalkboard-teacher"></i></div>
+        <div class="stat-content"><p>Total Guides</p><h2>{{ total_guides }}</h2><small>Faculty</small></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange"><i class="fas fa-project-diagram"></i></div>
+        <div class="stat-content"><p>Active Projects</p><h2>{{ active_projects }}</h2><small>Ongoing</small></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon red"><i class="fas fa-clock"></i></div>
+        <div class="stat-content"><p>Pending Reviews</p><h2>{{ pending_reviews }}</h2><small>Awaiting review</small></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple"><i class="fas fa-file-upload"></i></div>
+        <div class="stat-content"><p>Total Documents</p><h2>{{ total_docs }}</h2><small>All submissions</small></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-link"></i></div>
+        <div class="stat-content"><p>Blockchain Blocks</p><h2>{{ total_blocks }}</h2><small>Secured records</small></div>
+    </div>
+</div>
+
+<!-- QUICK ACTIONS -->
+<div class="grid-3 mb-20">
+    <a href="{{ url_for('admin_users') }}" class="card" style="text-decoration:none;transition:transform 0.2s,box-shadow 0.2s;" onmouseenter="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 28px rgba(26,58,92,0.15)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
+        <div class="card-body" style="text-align:center;padding:28px;">
+            <div style="width:60px;height:60px;border-radius:16px;background:rgba(41,128,185,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;"><i class="fas fa-users-cog" style="font-size:1.5rem;color:var(--info);"></i></div>
+            <h4 style="font-size:0.95rem;font-weight:700;color:var(--primary);margin-bottom:5px;">Manage Users</h4>
+            <p style="font-size:0.78rem;color:var(--text-light);">View, manage, and remove students and guides</p>
+        </div>
+    </a>
+    <a href="{{ url_for('admin_allocation') }}" class="card" style="text-decoration:none;transition:transform 0.2s,box-shadow 0.2s;" onmouseenter="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 28px rgba(26,58,92,0.15)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
+        <div class="card-body" style="text-align:center;padding:28px;">
+            <div style="width:60px;height:60px;border-radius:16px;background:rgba(230,126,34,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;"><i class="fas fa-sitemap" style="font-size:1.5rem;color:var(--accent);"></i></div>
+            <h4 style="font-size:0.95rem;font-weight:700;color:var(--primary);margin-bottom:5px;">Guide Allocation</h4>
+            <p style="font-size:0.78rem;color:var(--text-light);">Assign unallocated students to matching guides</p>
+        </div>
+    </a>
+    <a href="{{ url_for('admin_blockchain') }}" class="card" style="text-decoration:none;transition:transform 0.2s,box-shadow 0.2s;" onmouseenter="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 28px rgba(26,58,92,0.15)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
+        <div class="card-body" style="text-align:center;padding:28px;">
+            <div style="width:60px;height:60px;border-radius:16px;background:rgba(142,68,173,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;"><i class="fas fa-link" style="font-size:1.5rem;color:#8e44ad;"></i></div>
+            <h4 style="font-size:0.95rem;font-weight:700;color:var(--primary);margin-bottom:5px;">Blockchain Records</h4>
+            <p style="font-size:0.78rem;color:var(--text-light);">View, verify & decrypt document hash blocks</p>
+        </div>
+    </a>
+</div>
+
+<!-- RECENT STUDENTS -->
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-clock" style="color:var(--accent);margin-right:8px;"></i>Recent Registrations</h3><a href="{{ url_for('admin_users') }}" class="btn btn-outline btn-sm">View All</a></div>
+    {% if recent_students %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Project Title</th><th>Registered</th></tr></thead>
+            <tbody>
+                {% for s in recent_students %}
+                <tr>
+                    <td><strong>{{ s.name }}</strong></td>
+                    <td style="font-size:0.82rem;color:var(--text-light);">{{ s.email }}</td>
+                    <td style="font-size:0.82rem;">{{ s.project_title or '—' }}</td>
+                    <td style="font-size:0.78rem;color:var(--text-light);">{{ s.created_at[:10] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-users"></i><p>No students registered yet.</p></div>
+    {% endif %}
+</div>
+{% endblock %}

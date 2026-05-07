@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Review Schedule{% endblock %}
+{% block page_title %}Review Schedule{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('student_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('student_project') }}" class="nav-item"><i class="fas fa-project-diagram"></i><span>My Project</span></a>
+<a href="{{ url_for('student_guides') }}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i><span>Guide List</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('student_documents') }}" class="nav-item"><i class="fas fa-file-upload"></i><span>Submit Documents</span></a>
+<a href="{{ url_for('student_reviews') }}" class="nav-item active"><i class="fas fa-calendar-check"></i><span>Review Schedule</span></a>
+<a href="{{ url_for('student_feedback') }}" class="nav-item"><i class="fas fa-comments"></i><span>Feedback</span></a>
+<a href="{{ url_for('student_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conferences</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('student_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<div class="grid-2 mb-20" style="align-items:start;">
+    <!-- CALENDAR -->
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-calendar-alt" style="color:var(--primary-light);margin-right:8px;"></i>Review Calendar</h3></div>
+        <div class="card-body">
+            <div id="calendar" style="font-family:'DM Sans',sans-serif;"></div>
+        </div>
+    </div>
+
+    <!-- UPCOMING REVIEWS -->
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-clock" style="color:var(--accent);margin-right:8px;"></i>Scheduled Reviews</h3></div>
+        <div class="card-body" style="padding:0;">
+            {% if reviews %}
+            {% for r in reviews %}
+            <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+                <div style="display:flex;align-items:flex-start;gap:14px;">
+                    <div style="width:44px;height:44px;border-radius:10px;background:{{ 'rgba(39,174,96,0.12)' if r.status == 'completed' else 'rgba(42,82,152,0.12)' }};display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0;">
+                        <span style="font-size:1rem;font-weight:800;color:{{ '#27ae60' if r.status == 'completed' else 'var(--primary-light)' }};line-height:1;">{{ r.scheduled_date[8:10] }}</span>
+                        <span style="font-size:0.58rem;color:var(--text-light);text-transform:uppercase;letter-spacing:0.5px;">{{ r.scheduled_date[5:7] }}/{{ r.scheduled_date[:4] }}</span>
+                    </div>
+                    <div style="flex:1;">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                            <div>
+                                <p style="font-size:0.9rem;font-weight:700;color:var(--primary);">Review with {{ r.guide_name }}</p>
+                                <p style="font-size:0.78rem;color:var(--text-light);margin-top:2px;"><i class="fas fa-clock" style="margin-right:4px;"></i>{{ r.scheduled_time }}</p>
+                                {% if r.venue %}<p style="font-size:0.78rem;color:var(--text-light);"><i class="fas fa-map-marker-alt" style="margin-right:4px;"></i>{{ r.venue }}</p>{% endif %}
+                            </div>
+                            <span class="badge {{ 'badge-success' if r.status == 'completed' else 'badge-info' }}">{{ r.status | capitalize }}</span>
+                        </div>
+                        {% if r.feedback %}
+                        <div style="margin-top:10px;background:#f8fafc;border-radius:8px;padding:10px;border-left:3px solid var(--success);">
+                            <p style="font-size:0.78rem;color:var(--text-light);font-weight:600;margin-bottom:3px;">Feedback:</p>
+                            <p style="font-size:0.82rem;color:var(--text);">{{ r.feedback }}</p>
+                            {% if r.score %}<p style="font-size:0.8rem;color:var(--success);font-weight:700;margin-top:4px;">Score: {{ r.score }}/100</p>{% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><i class="fas fa-calendar"></i><p>No reviews scheduled yet. Your guide will schedule review sessions.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const events = {{ calendar_events | safe }};
+const reviewDates = new Set(events.map(e => e.date));
+
+function renderCalendar(year, month) {
+    const cal = document.getElementById('calendar');
+    const date = new Date(year, month, 1);
+    const today = new Date();
+    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    
+    let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <button onclick="changeMonth(-1)" style="background:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;cursor:pointer;">&#8249;</button>
+        <h4 style="font-family:'Playfair Display',serif;color:var(--primary);">${monthNames[month]} ${year}</h4>
+        <button onclick="changeMonth(1)" style="background:none;border:1px solid var(--border);border-radius:6px;padding:5px 10px;cursor:pointer;">&#8250;</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;">`;
+    
+    ['S','M','T','W','T','F','S'].forEach(d => {
+        html += `<div style="font-size:0.72rem;font-weight:700;color:var(--text-light);padding:6px 0;">${d}</div>`;
+    });
+    
+    for(let i=0;i<date.getDay();i++) html += '<div></div>';
+    
+    const days = new Date(year, month+1, 0).getDate();
+    for(let d=1;d<=days;d++) {
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+        const isReview = reviewDates.has(dateStr);
+        html += `<div style="padding:7px 2px;border-radius:8px;font-size:0.82rem;cursor:default;
+            background:${isReview ? 'var(--primary-light)' : (isToday ? 'rgba(230,126,34,0.12)' : 'transparent')};
+            color:${isReview ? '#fff' : (isToday ? 'var(--accent)' : 'var(--text)')};
+            font-weight:${isReview || isToday ? '700' : '400'};
+            border:${isToday && !isReview ? '2px solid var(--accent)' : 'none'};"
+            ${isReview ? 'title="Review Scheduled"' : ''}>${d}${isReview ? '<br><span style=\'font-size:0.55rem;\'>📅</span>' : ''}</div>`;
+    }
+    html += '</div>';
+    
+    if(events.length > 0) {
+        html += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">';
+        html += '<p style="font-size:0.72rem;color:var(--text-light);font-weight:700;margin-bottom:8px;">LEGEND</p>';
+        html += '<div style="display:flex;gap:12px;font-size:0.75rem;color:var(--text-light);"><span style="display:flex;align-items:center;gap:5px;"><span style="width:14px;height:14px;border-radius:4px;background:var(--primary-light);display:inline-block;"></span>Review Date</span><span style="display:flex;align-items:center;gap:5px;"><span style="width:14px;height:14px;border-radius:4px;background:rgba(230,126,34,0.12);border:2px solid var(--accent);display:inline-block;"></span>Today</span></div>';
+        html += '</div>';
+    }
+    
+    cal.innerHTML = html;
+    cal.dataset.year = year;
+    cal.dataset.month = month;
+}
+
+function changeMonth(dir) {
+    const cal = document.getElementById('calendar');
+    let y = parseInt(cal.dataset.year), m = parseInt(cal.dataset.month);
+    m += dir;
+    if(m < 0) { m = 11; y--; }
+    if(m > 11) { m = 0; y++; }
+    renderCalendar(y, m);
+}
+
+const now = new Date();
+renderCalendar(now.getFullYear(), now.getMonth());
+</script>
+{% endblock %}

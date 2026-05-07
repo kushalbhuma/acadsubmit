@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Submit Documents{% endblock %}
+{% block page_title %}Submit Documents{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('student_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('student_project') }}" class="nav-item"><i class="fas fa-project-diagram"></i><span>My Project</span></a>
+<a href="{{ url_for('student_guides') }}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i><span>Guide List</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('student_documents') }}" class="nav-item active"><i class="fas fa-file-upload"></i><span>Submit Documents</span></a>
+<a href="{{ url_for('student_reviews') }}" class="nav-item"><i class="fas fa-calendar-check"></i><span>Review Schedule</span></a>
+<a href="{{ url_for('student_feedback') }}" class="nav-item"><i class="fas fa-comments"></i><span>Feedback</span></a>
+<a href="{{ url_for('student_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conferences</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('student_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<div class="grid-2 mb-20" style="align-items:start;">
+    <!-- UPLOAD FORM -->
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-cloud-upload-alt" style="color:var(--primary-light);margin-right:8px;"></i>Upload Document</h3></div>
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label class="form-label">Document Type</label>
+                    <select name="doc_type" class="form-control">
+                        <option value="proposal">Project Proposal</option>
+                        <option value="literature_review">Literature Review</option>
+                        <option value="design">System Design</option>
+                        <option value="implementation">Implementation Report</option>
+                        <option value="testing">Testing Report</option>
+                        <option value="final_report">Final Report</option>
+                        <option value="presentation">Presentation (PPT)</option>
+                        <option value="general">General Document</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Select File</label>
+                    <div id="dropZone" style="border:2px dashed var(--border);border-radius:10px;padding:32px;text-align:center;cursor:pointer;transition:all 0.2s;background:#fafbfc;" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-file-upload" style="font-size:2rem;color:var(--text-light);margin-bottom:10px;display:block;"></i>
+                        <p style="font-size:0.88rem;color:var(--text-light);margin-bottom:6px;">Click to browse or drag & drop</p>
+                        <p style="font-size:0.75rem;color:#bdc3c7;">Supported: PDF, DOC, DOCX, PPT, PPTX (Max 50MB)</p>
+                        <div id="fileNameDisplay" style="margin-top:10px;display:none;">
+                            <span class="badge badge-success" id="fileNameText"></span>
+                        </div>
+                    </div>
+                    <input type="file" id="fileInput" name="document" accept=".pdf,.doc,.docx,.ppt,.pptx" style="display:none;" onchange="showFileName(this)">
+                </div>
+                <div style="background:rgba(41,128,185,0.08);border-radius:8px;padding:12px;margin-bottom:16px;border-left:3px solid var(--info);">
+                    <p style="font-size:0.78rem;color:var(--info);font-weight:700;margin-bottom:4px;"><i class="fas fa-shield-alt" style="margin-right:5px;"></i>Blockchain Security</p>
+                    <p style="font-size:0.75rem;color:var(--text-light);">Your document will be hashed and stored as a blockchain block for tamper-proof security and audit trail.</p>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fas fa-lock"></i> Submit & Secure</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- STATS -->
+    <div>
+        <div class="card mb-20">
+            <div class="card-body">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;">
+                    <div style="background:#f8fafc;border-radius:10px;padding:16px;">
+                        <p style="font-size:2rem;font-weight:700;color:var(--primary);font-family:'Playfair Display',serif;">{{ documents | length }}</p>
+                        <p style="font-size:0.75rem;color:var(--text-light);font-weight:600;">Total Submitted</p>
+                    </div>
+                    <div style="background:#f8fafc;border-radius:10px;padding:16px;">
+                        <p style="font-size:2rem;font-weight:700;color:var(--success);font-family:'Playfair Display',serif;">{{ documents | selectattr('status','eq','approved') | list | length }}</p>
+                        <p style="font-size:0.75rem;color:var(--text-light);font-weight:600;">Approved</p>
+                    </div>
+                    <div style="background:#f8fafc;border-radius:10px;padding:16px;">
+                        <p style="font-size:2rem;font-weight:700;color:var(--warning);font-family:'Playfair Display',serif;">{{ documents | selectattr('status','eq','pending') | list | length }}</p>
+                        <p style="font-size:0.75rem;color:var(--text-light);font-weight:600;">Pending Review</p>
+                    </div>
+                    <div style="background:#f8fafc;border-radius:10px;padding:16px;">
+                        <p style="font-size:2rem;font-weight:700;color:var(--danger);font-family:'Playfair Display',serif;">{{ documents | selectattr('status','eq','rejected') | list | length }}</p>
+                        <p style="font-size:0.75rem;color:var(--text-light);font-weight:600;">Rejected</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header" style="padding:14px 18px;"><h3 style="font-size:0.88rem;"><i class="fas fa-info-circle" style="color:var(--info);margin-right:6px;"></i>Submission Guidelines</h3></div>
+            <div class="card-body" style="padding:14px 18px;">
+                <ul style="list-style:none;font-size:0.80rem;color:var(--text-light);line-height:2;">
+                    <li><i class="fas fa-check" style="color:var(--success);margin-right:6px;"></i>Use clear, descriptive filenames</li>
+                    <li><i class="fas fa-check" style="color:var(--success);margin-right:6px;"></i>Submit in PDF format when possible</li>
+                    <li><i class="fas fa-check" style="color:var(--success);margin-right:6px;"></i>Include your name and roll number</li>
+                    <li><i class="fas fa-check" style="color:var(--success);margin-right:6px;"></i>Ensure file size is below 50MB</li>
+                    <li><i class="fas fa-check" style="color:var(--success);margin-right:6px;"></i>Select correct document type</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SUBMITTED DOCUMENTS -->
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-folder-open" style="color:var(--accent);margin-right:8px;"></i>Submitted Documents</h3></div>
+    {% if documents %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Document</th><th>Type</th><th>Submitted</th><th>Status</th><th>Mark</th><th>Block Hash</th><th>Review Comment</th></tr></thead>
+            <tbody>
+                {% for doc in documents %}
+                <tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="width:36px;height:36px;border-radius:8px;background:{{ 'rgba(231,76,60,0.1)' if doc.original_name.endswith('.pdf') else ('rgba(42,82,152,0.1)' if doc.original_name.endswith('.pptx') or doc.original_name.endswith('.ppt') else 'rgba(39,174,96,0.1)') }};display:flex;align-items:center;justify-content:center;">
+                                <i class="fas {{ 'fa-file-pdf' if doc.original_name.endswith('.pdf') else ('fa-file-powerpoint' if doc.original_name.endswith(('.ppt','.pptx')) else 'fa-file-word') }}" style="color:{{ '#e74c3c' if doc.original_name.endswith('.pdf') else ('#2a5298' if doc.original_name.endswith(('.ppt','.pptx')) else '#27ae60') }};font-size:0.9rem;"></i>
+                            </div>
+                            <div>
+                                <p style="font-size:0.85rem;font-weight:600;color:var(--text);">{{ doc.original_name }}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-primary">{{ doc.doc_type | replace('_',' ') | title }}</span></td>
+                    <td style="font-size:0.82rem;color:var(--text-light);">{{ doc.submitted_at[:16] }}</td>
+                    <td>
+                        <span class="badge {{ 'badge-success' if doc.status == 'approved' else ('badge-danger' if doc.status == 'rejected' else 'badge-warning') }}">
+                            <i class="fas {{ 'fa-check' if doc.status == 'approved' else ('fa-times' if doc.status == 'rejected' else 'fa-clock') }}"></i>
+                            {{ doc.status | capitalize }}
+                        </span>
+                    </td>
+                    <td><strong style="color:var(--primary);">{{ doc.review_mark if doc.review_mark else '—' }}{% if doc.review_mark %}/100{% endif %}</strong></td>
+                    <td>
+                        <div style="font-family:monospace;font-size:0.65rem;color:var(--text-light);background:#f8fafc;padding:3px 7px;border-radius:4px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ doc.block_hash }}">
+                            <i class="fas fa-link" style="color:var(--accent);margin-right:3px;"></i>{{ doc.block_hash[:16] if doc.block_hash else '—' }}...
+                        </div>
+                    </td>
+                    <td style="font-size:0.80rem;color:var(--text-light);max-width:180px;">{{ doc.review_comment or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-file-upload"></i><p>No documents submitted yet. Upload your first document above.</p></div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showFileName(input) {
+    const display = document.getElementById('fileNameDisplay');
+    const text = document.getElementById('fileNameText');
+    if(input.files && input.files[0]) {
+        text.textContent = input.files[0].name;
+        display.style.display = 'block';
+        document.getElementById('dropZone').style.borderColor = 'var(--success)';
+        document.getElementById('dropZone').style.background = 'rgba(39,174,96,0.03)';
+    }
+}
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor='var(--primary-light)'; dropZone.style.background='rgba(42,82,152,0.04)'; });
+dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor='var(--border)'; dropZone.style.background='#fafbfc'; });
+dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    const input = document.getElementById('fileInput');
+    input.files = e.dataTransfer.files;
+    showFileName(input);
+});
+</script>
+{% endblock %}

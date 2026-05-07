@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Manage Users{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Administration</span>
+<a href="{{ url_for('admin_dashboard') }}" class="nav-item"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+<a href="{{ url_for('admin_users') }}" class="nav-item active"><i class="fas fa-users-cog"></i><span>Users</span></a>
+<a href="{{ url_for('admin_allocation') }}" class="nav-item"><i class="fas fa-sitemap"></i><span>Guide Allocation</span></a>
+<a href="{{ url_for('admin_blockchain') }}" class="nav-item"><i class="fas fa-link"></i><span>Blockchain</span></a>
+<a href="{{ url_for('admin_analytics') }}" class="nav-item"><i class="fas fa-chart-pie"></i><span>Analytics</span></a>
+{% endblock %}
+{% block content %}
+<!-- STUDENTS TABLE -->
+<div class="card mb-20">
+    <div class="card-header">
+        <h3><i class="fas fa-user-graduate" style="color:var(--primary-light);margin-right:8px;"></i>Students ({{ students|length }})</h3>
+        <input type="text" id="studentSearch" class="form-control" style="width:240px;padding:7px 12px;" placeholder="🔍 Search students...">
+    </div>
+    <div class="table-wrap">
+        <table id="studentTable">
+            <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Department</th><th>Project Title</th><th>Progress</th><th>Status</th><th>Registered</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td style="color:var(--text-light);font-size:0.78rem;">{{ loop.index }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#2a5298,#1a3a5c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.78rem;font-weight:700;flex-shrink:0;">{{ s.name[0] }}</div>
+                            <strong style="font-size:0.87rem;">{{ s.name }}</strong>
+                        </div>
+                    </td>
+                    <td style="font-size:0.82rem;color:var(--text-light);">{{ s.email }}</td>
+                    <td style="font-size:0.80rem;">{{ s.department or '—' }}</td>
+                    <td style="font-size:0.80rem;max-width:180px;">{{ s.project_title or '—' }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <div class="progress-bar-wrap" style="width:60px;"><div class="progress-bar {{ 'green' if s.progress and s.progress >= 70 else ('blue' if s.progress and s.progress >= 40 else 'orange') }}" style="width:{{ s.progress or 0 }}%"></div></div>
+                            <span style="font-size:0.78rem;font-weight:700;">{{ s.progress or 0 }}%</span>
+                        </div>
+                    </td>
+                    <td><span class="badge {{ 'badge-success' if s.status == 'completed' else 'badge-info' }}">{{ (s.status or 'active') | capitalize }}</span></td>
+                    <td style="font-size:0.78rem;color:var(--text-light);">{{ s.created_at[:10] }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('remove_user', user_id=s.id) }}" onsubmit="return confirm('Remove {{ s.name }}? This cannot be undone.')">
+                            <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-trash"></i> Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- GUIDES TABLE -->
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-chalkboard-teacher" style="color:var(--accent);margin-right:8px;"></i>Guides ({{ guides|length }})</h3>
+        <input type="text" id="guideSearch" class="form-control" style="width:240px;padding:7px 12px;" placeholder="🔍 Search guides...">
+    </div>
+    <div class="table-wrap">
+        <table id="guideTable">
+            <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Department</th><th>Expertise Areas</th><th>Students</th><th>Capacity</th><th>Registered</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for g in guides %}
+                <tr>
+                    <td style="color:var(--text-light);font-size:0.78rem;">{{ loop.index }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e67e22,#d35400);display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.78rem;font-weight:700;flex-shrink:0;">{{ g.name[0] }}</div>
+                            <strong style="font-size:0.87rem;">{{ g.name }}</strong>
+                        </div>
+                    </td>
+                    <td style="font-size:0.82rem;color:var(--text-light);">{{ g.email }}</td>
+                    <td style="font-size:0.80rem;">{{ g.department or '—' }}</td>
+                    <td style="font-size:0.75rem;max-width:200px;color:var(--text-light);">{{ g.expertise_areas or '—' }}</td>
+                    <td style="text-align:center;"><strong>{{ g.current_students or 0 }}</strong></td>
+                    <td style="text-align:center;">{{ g.max_capacity or '—' }}</td>
+                    <td style="font-size:0.78rem;color:var(--text-light);">{{ g.created_at[:10] }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('remove_user', user_id=g.id) }}" onsubmit="return confirm('Remove {{ g.name }}?')">
+                            <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-trash"></i> Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function filterTable(inputId, tableId) {
+    const val = document.getElementById(inputId).value.toLowerCase();
+    document.querySelectorAll(`#${tableId} tbody tr`).forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(val) ? '' : 'none';
+    });
+}
+document.getElementById('studentSearch').addEventListener('input', () => filterTable('studentSearch','studentTable'));
+document.getElementById('guideSearch').addEventListener('input', () => filterTable('guideSearch','guideTable'));
+</script>
+{% endblock %}

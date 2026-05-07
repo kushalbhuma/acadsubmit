@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('student_dashboard') }}" class="nav-item active"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('student_project') }}" class="nav-item"><i class="fas fa-project-diagram"></i><span>My Project</span></a>
+<a href="{{ url_for('student_guides') }}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i><span>Guide List</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('student_documents') }}" class="nav-item"><i class="fas fa-file-upload"></i><span>Submit Documents</span></a>
+<a href="{{ url_for('student_reviews') }}" class="nav-item"><i class="fas fa-calendar-check"></i><span>Review Schedule</span></a>
+<a href="{{ url_for('student_feedback') }}" class="nav-item"><i class="fas fa-comments"></i><span>Feedback</span></a>
+<a href="{{ url_for('student_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conferences</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('student_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+
+{% block content %}
+{% set progress = profile.progress if profile else 0 %}
+
+<!-- WELCOME BANNER -->
+<div style="background:linear-gradient(135deg,#1a3a5c,#2a5298);border-radius:16px;padding:28px 32px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;color:#fff;">
+    <div>
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;margin-bottom:4px;">Welcome back, {{ session.name }}! 👋</h2>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.88rem;">
+            {% if profile and profile.project_title %}Project: <strong style="color:#fff;">{{ profile.project_title }}</strong>{% else %}Complete your project profile to get started.{% endif %}
+        </p>
+    </div>
+    <div style="text-align:right;">
+        <div style="font-size:2.5rem;font-weight:700;font-family:'Playfair Display',serif;color:#e67e22;">{{ progress }}%</div>
+        <div style="font-size:0.78rem;color:rgba(255,255,255,0.55);">Project Progress</div>
+    </div>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-grid mb-28">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-tasks"></i></div>
+        <div class="stat-content">
+            <p>Project Progress</p>
+            <h2>{{ progress }}%</h2>
+            <div class="progress-bar-wrap mt-4"><div class="progress-bar {{ 'green' if progress >= 70 else ('blue' if progress >= 40 else 'orange') }}" style="width:{{ progress }}%"></div></div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-file-alt"></i></div>
+        <div class="stat-content">
+            <p>Submitted Documents</p>
+            <h2>{{ doc_count }}</h2>
+            <small>Total uploads</small>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon {{ 'red' if risk.category == 'High' else ('orange' if risk.category == 'Medium' else 'green') }}"><i class="fas fa-shield-alt"></i></div>
+        <div class="stat-content">
+            <p>Risk Category</p>
+            <h2>{{ risk.category }}</h2>
+            <small>Score: {{ risk.score }}/100</small>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="stat-content">
+            <p>Delay Probability</p>
+            <h2>{{ risk.delay_prob }}%</h2>
+            <small>Based on activity</small>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2 mb-20">
+    <!-- RISK ANALYSIS CARD -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-chart-area" style="color:var(--accent);margin-right:8px;"></i>Risk Trend (7 Days)</h3>
+            <span class="risk-{{ risk.category | lower }}">{{ risk.category }} Risk</span>
+        </div>
+        <div class="card-body">
+            <canvas id="riskChart" height="130"></canvas>
+            <div style="margin-top:16px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                    <span style="font-size:0.82rem;color:var(--text-light);">Risk Score</span>
+                    <strong style="color:{{ '#e74c3c' if risk.category == 'High' else ('#f39c12' if risk.category == 'Medium' else '#27ae60') }};">{{ risk.score }}/100</strong>
+                </div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar {{ 'red' if risk.category == 'High' else ('orange' if risk.category == 'Medium' else 'green') }}" style="width:{{ risk.score }}%"></div>
+                </div>
+                {% if risk.factors %}
+                <div style="margin-top:12px;">
+                    {% for f in risk.factors %}
+                    <div style="font-size:0.78rem;color:var(--danger);margin-top:4px;"><i class="fas fa-exclamation-circle" style="margin-right:5px;"></i>{{ f }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- GUIDE DETAILS -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-user-tie" style="color:var(--primary-light);margin-right:8px;"></i>My Guide</h3>
+            {% if guide %}<span class="badge badge-success"><i class="fas fa-check"></i> Assigned</span>
+            {% else %}<span class="badge badge-warning">Not Assigned</span>{% endif %}
+        </div>
+        <div class="card-body">
+            {% if guide %}
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
+                <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#2a5298,#1a3a5c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.4rem;font-weight:700;">{{ guide.name[0] }}</div>
+                <div><h4 style="font-size:1rem;font-weight:700;color:var(--primary);">{{ guide.name }}</h4><p style="font-size:0.8rem;color:var(--text-light);">{{ guide.email }}</p></div>
+            </div>
+            <div style="background:#f8fafc;border-radius:8px;padding:12px;">
+                <p style="font-size:0.78rem;color:var(--text-light);margin-bottom:4px;">Expertise Areas</p>
+                <p style="font-size:0.84rem;color:var(--text);">{{ guide.expertise_areas }}</p>
+            </div>
+            {% if next_review %}
+            <div style="margin-top:14px;background:rgba(39,174,96,0.08);border-radius:8px;padding:12px;border-left:3px solid var(--success);">
+                <p style="font-size:0.78rem;color:var(--success);font-weight:700;"><i class="fas fa-calendar-check" style="margin-right:5px;"></i>Next Review</p>
+                <p style="font-size:0.88rem;color:var(--text);margin-top:3px;">{{ next_review.scheduled_date }} at {{ next_review.scheduled_time }}</p>
+                <p style="font-size:0.78rem;color:var(--text-light);">{{ next_review.venue }}</p>
+            </div>
+            {% else %}
+            <div style="margin-top:12px;padding:10px;background:#f8fafc;border-radius:8px;font-size:0.82rem;color:var(--text-light);text-align:center;"><i class="fas fa-calendar" style="margin-right:6px;"></i>No upcoming review</div>
+            {% endif %}
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-user-plus"></i>
+                <p>No guide assigned yet.<br><a href="{{ url_for('student_guides') }}" style="color:var(--primary-light);font-weight:600;">Browse available guides →</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="grid-2 mb-20">
+    <!-- MILESTONES -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-flag" style="color:var(--accent);margin-right:8px;"></i>Milestones</h3>
+        </div>
+        <div class="card-body" style="padding:0;">
+            {% for m in milestones %}
+            <div style="display:flex;align-items:center;gap:14px;padding:13px 20px;border-bottom:1px solid var(--border);">
+                <div style="width:34px;height:34px;border-radius:50%;background:{{ 'rgba(39,174,96,0.12)' if m.status == 'completed' else ('rgba(231,76,60,0.12)' if m.status == 'missed' else 'rgba(243,156,18,0.12)') }};display:flex;align-items:center;justify-content:center;font-size:0.85rem;color:{{ '#27ae60' if m.status == 'completed' else ('#e74c3c' if m.status == 'missed' else '#f39c12') }};">
+                    <i class="fas {{ 'fa-check' if m.status == 'completed' else ('fa-times' if m.status == 'missed' else 'fa-clock') }}"></i>
+                </div>
+                <div style="flex:1;">
+                    <p style="font-size:0.87rem;font-weight:600;color:var(--text);">{{ m.title }}</p>
+                    <p style="font-size:0.75rem;color:var(--text-light);">Due: {{ m.due_date }}</p>
+                </div>
+                <span class="badge {{ 'badge-success' if m.status == 'completed' else ('badge-danger' if m.status == 'missed' else 'badge-warning') }}">{{ m.status | capitalize }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- RECENT ACTIVITIES -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-stream" style="color:var(--primary-light);margin-right:8px;"></i>Recent Activities</h3>
+        </div>
+        <div class="card-body" style="padding:0;">
+            {% if activities %}
+            {% for act in activities %}
+            <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border);">
+                <div style="width:32px;height:32px;border-radius:50%;background:rgba(42,82,152,0.1);display:flex;align-items:center;justify-content:center;color:var(--primary-light);font-size:0.75rem;flex-shrink:0;margin-top:1px;">
+                    <i class="fas fa-circle"></i>
+                </div>
+                <div style="flex:1;">
+                    <p style="font-size:0.85rem;font-weight:600;color:var(--text);">{{ act.action }}</p>
+                    {% if act.detail %}<p style="font-size:0.75rem;color:var(--text-light);">{{ act.detail }}</p>{% endif %}
+                    <p style="font-size:0.72rem;color:var(--text-light);margin-top:2px;">{{ act.created_at[:16] }}</p>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><i class="fas fa-history"></i><p>No recent activities</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- PROJECT STATUS SUMMARY -->
+{% if profile %}
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-info-circle" style="color:var(--info);margin-right:8px;"></i>Project Summary</h3></div>
+    <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;">
+            <div><p style="font-size:0.75rem;color:var(--text-light);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;">Project Title</p><p style="font-size:0.88rem;color:var(--text);font-weight:500;">{{ profile.project_title or 'Not set' }}</p></div>
+            <div><p style="font-size:0.75rem;color:var(--text-light);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;">Keywords</p><p style="font-size:0.88rem;color:var(--text);">{{ profile.keywords or 'Not set' }}</p></div>
+            <div><p style="font-size:0.75rem;color:var(--text-light);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;">Team Members</p><p style="font-size:0.88rem;color:var(--text);">{{ profile.team_members or 'Solo' }}</p></div>
+            <div><p style="font-size:0.75rem;color:var(--text-light);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;">Status</p>
+            {% if profile.status == 'completed' %}
+            <div style="background:rgba(39,174,96,0.1);border-radius:8px;padding:10px;text-align:center;">
+                <i class="fas fa-trophy" style="color:#f39c12;font-size:1.5rem;"></i>
+                <p style="color:var(--success);font-weight:700;margin-top:4px;">COMPLETED!</p>
+            </div>
+            {% else %}
+            <span class="badge badge-info">{{ profile.status | capitalize }}</span>
+            {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const riskData = {{ risk_trend | safe }};
+const ctx = document.getElementById('riskChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: riskData.map(d => d.date),
+        datasets: [{
+            label: 'Risk Score',
+            data: riskData.map(d => d.score),
+            borderColor: '{{ "#e74c3c" if risk.category == "High" else ("#f39c12" if risk.category == "Medium" else "#27ae60") }}',
+            backgroundColor: '{{ "rgba(231,76,60,0.08)" if risk.category == "High" else ("rgba(243,156,18,0.08)" if risk.category == "Medium" else "rgba(39,174,96,0.08)") }}',
+            fill: true, tension: 0.4, pointRadius: 4,
+            pointBackgroundColor: '{{ "#e74c3c" if risk.category == "High" else ("#f39c12" if risk.category == "Medium" else "#27ae60") }}'
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { min: 0, max: 100, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+        }
+    }
+});
+</script>
+{% endblock %}

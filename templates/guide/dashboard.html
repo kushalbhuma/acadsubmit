@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Guide Dashboard{% endblock %}
+{% block page_title %}Guide Dashboard{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('guide_dashboard') }}" class="nav-item active"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('guide_students') }}" class="nav-item"><i class="fas fa-users"></i><span>My Students</span>{% if pending_reqs > 0 %}<span class="badge">{{ pending_reqs }}</span>{% endif %}</a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('guide_documents') }}" class="nav-item"><i class="fas fa-file-alt"></i><span>Document Review</span>{% if pending_docs > 0 %}<span class="badge">{{ pending_docs }}</span>{% endif %}</a>
+<a href="{{ url_for('schedule_review') }}" class="nav-item"><i class="fas fa-calendar-plus"></i><span>Schedule Review</span></a>
+<a href="{{ url_for('guide_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conference Mgr</span></a>
+<a href="{{ url_for('guide_analytics') }}" class="nav-item"><i class="fas fa-chart-bar"></i><span>Analytics</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('guide_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<!-- WELCOME -->
+<div style="background:linear-gradient(135deg,#1a3a5c,#2a5298);border-radius:16px;padding:28px 32px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;color:#fff;">
+    <div>
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;margin-bottom:4px;">Welcome, {{ session.name }}</h2>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.88rem;">Guide Dashboard — Manage your students and their project progress</p>
+    </div>
+    <div style="text-align:right;">
+        <div style="font-size:2.5rem;font-weight:700;font-family:'Playfair Display',serif;color:#e67e22;">{{ avg_progress }}%</div>
+        <div style="font-size:0.78rem;color:rgba(255,255,255,0.55);">Avg Student Progress</div>
+    </div>
+</div>
+
+<div class="stats-grid mb-28">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+        <div class="stat-content"><p>Total Students</p><h2>{{ students | length }}</h2><small>Assigned to you</small></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange"><i class="fas fa-file-alt"></i></div>
+        <div class="stat-content"><p>Pending Reviews</p><h2>{{ pending_docs }}</h2><small>Documents awaiting review</small></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-calendar-check"></i></div>
+        <div class="stat-content"><p>Upcoming Reviews</p><h2>{{ upcoming | length }}</h2><small>Scheduled sessions</small></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon {{ 'green' if gprofile and gprofile.available else 'red' }}"><i class="fas fa-toggle-on"></i></div>
+        <div class="stat-content"><p>Availability</p><h2>{{ 'Open' if gprofile and gprofile.available else 'Closed' }}</h2>
+            <small>{{ gprofile.current_students if gprofile else 0 }}/{{ gprofile.max_capacity if gprofile else 0 }} slots used</small>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2 mb-20">
+    <!-- STUDENT PROGRESS -->
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-chart-bar" style="color:var(--primary-light);margin-right:8px;"></i>Student Progress</h3><a href="{{ url_for('guide_students') }}" class="btn btn-outline btn-sm">View All</a></div>
+        <div class="card-body" style="padding:0;">
+            {% if students %}
+            {% for s in students %}
+            <div style="padding:14px 20px;border-bottom:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#2a5298,#1a3a5c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.78rem;font-weight:700;">{{ s.name[0] }}</div>
+                        <div>
+                            <p style="font-size:0.85rem;font-weight:600;color:var(--text);">{{ s.name }}</p>
+                            <p style="font-size:0.72rem;color:var(--text-light);">{{ s.project_title or 'No title' }}</p>
+                        </div>
+                    </div>
+                    <span style="font-size:0.88rem;font-weight:700;color:var(--primary);">{{ s.progress }}%</span>
+                </div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar {{ 'green' if s.progress >= 70 else ('blue' if s.progress >= 40 else 'orange') }}" style="width:{{ s.progress }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><i class="fas fa-users"></i><p>No students assigned yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- UPCOMING REVIEWS -->
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-calendar" style="color:var(--accent);margin-right:8px;"></i>Upcoming Reviews</h3><a href="{{ url_for('schedule_review') }}" class="btn btn-accent btn-sm"><i class="fas fa-plus"></i> Schedule</a></div>
+        <div class="card-body" style="padding:0;">
+            {% if upcoming %}
+            {% for r in upcoming %}
+            <div style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;">
+                <div style="width:44px;height:44px;border-radius:10px;background:rgba(42,82,152,0.1);display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0;">
+                    <span style="font-size:1rem;font-weight:800;color:var(--primary-light);">{{ r.scheduled_date[8:10] }}</span>
+                    <span style="font-size:0.6rem;color:var(--text-light);">{{ r.scheduled_date[5:7] }}/{{ r.scheduled_date[:4] }}</span>
+                </div>
+                <div>
+                    <p style="font-size:0.87rem;font-weight:600;color:var(--text);">{{ r.student_name }}</p>
+                    <p style="font-size:0.75rem;color:var(--text-light);"><i class="fas fa-clock" style="margin-right:3px;"></i>{{ r.scheduled_time }}{% if r.venue %} — {{ r.venue }}{% endif %}</p>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><i class="fas fa-calendar"></i><p>No upcoming reviews</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- PENDING REQUESTS -->
+{% if pending_reqs > 0 %}
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-bell" style="color:var(--accent);margin-right:8px;"></i>Pending Student Requests <span class="badge" style="background:var(--danger);color:#fff;margin-left:8px;">{{ pending_reqs }}</span></h3><a href="{{ url_for('guide_students') }}" class="btn btn-primary btn-sm">Manage Requests</a></div>
+    <div class="card-body"><p style="color:var(--text-light);font-size:0.88rem;">You have {{ pending_reqs }} student(s) requesting you as their guide. <a href="{{ url_for('guide_students') }}" style="color:var(--primary-light);font-weight:600;">Review and respond →</a></p></div>
+</div>
+{% endif %}
+{% endblock %}

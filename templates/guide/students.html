@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}My Students{% endblock %}
+{% block page_title %}My Students{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('guide_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('guide_students') }}" class="nav-item active"><i class="fas fa-users"></i><span>My Students</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('guide_documents') }}" class="nav-item"><i class="fas fa-file-alt"></i><span>Document Review</span></a>
+<a href="{{ url_for('schedule_review') }}" class="nav-item"><i class="fas fa-calendar-plus"></i><span>Schedule Review</span></a>
+<a href="{{ url_for('guide_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conference Mgr</span></a>
+<a href="{{ url_for('guide_analytics') }}" class="nav-item"><i class="fas fa-chart-bar"></i><span>Analytics</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('guide_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<!-- PENDING REQUESTS -->
+{% if pending_reqs %}
+<div class="card mb-20">
+    <div class="card-header"><h3><i class="fas fa-inbox" style="color:var(--accent);margin-right:8px;"></i>Pending Requests <span class="badge" style="background:var(--danger);color:#fff;">{{ pending_reqs | length }}</span></h3></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Student</th><th>Project Title</th><th>Keywords</th><th>Message</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for req in pending_reqs %}
+                <tr>
+                    <td><strong>{{ req.student_name }}</strong><br><span style="font-size:0.75rem;color:var(--text-light);">{{ req.student_email }}</span></td>
+                    <td style="font-size:0.83rem;">{{ req.project_title or '—' }}</td>
+                    <td style="font-size:0.78rem;color:var(--text-light);">{{ req.keywords or '—' }}</td>
+                    <td style="font-size:0.82rem;max-width:200px;">{{ req.message or '—' }}</td>
+                    <td style="font-size:0.78rem;color:var(--text-light);">{{ req.created_at[:10] }}</td>
+                    <td>
+                        <div style="display:flex;gap:6px;">
+                            <form method="POST" action="{{ url_for('accept_request', req_id=req.id) }}" style="display:inline;">
+                                <button type="submit" class="btn btn-success btn-xs"><i class="fas fa-check"></i> Accept</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('reject_request', req_id=req.id) }}" style="display:inline;">
+                                <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-times"></i> Reject</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- ACCEPTED STUDENTS -->
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-user-graduate" style="color:var(--primary-light);margin-right:8px;"></i>My Students ({{ students | length }})</h3></div>
+    {% if students %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0;border-top:1px solid var(--border);">
+        {% for s in students %}
+        <div style="padding:20px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);">
+            <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;">
+                <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#2a5298,#1a3a5c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;font-weight:700;flex-shrink:0;">{{ s.name[0] }}</div>
+                <div style="flex:1;">
+                    <h4 style="font-size:0.93rem;font-weight:700;color:var(--primary);">{{ s.name }}</h4>
+                    <p style="font-size:0.75rem;color:var(--text-light);">{{ s.email }}</p>
+                    <p style="font-size:0.75rem;color:var(--text-light);">{{ s.department or '' }}</p>
+                </div>
+                <span class="badge {{ 'badge-success' if s.status == 'completed' else 'badge-info' }}">{{ s.status | capitalize }}</span>
+            </div>
+            <div style="background:#f8fafc;border-radius:8px;padding:10px;margin-bottom:12px;">
+                <p style="font-size:0.72rem;color:var(--text-light);margin-bottom:3px;">Project</p>
+                <p style="font-size:0.83rem;font-weight:600;color:var(--text);">{{ s.project_title or 'Not set' }}</p>
+            </div>
+            <div style="margin-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:0.75rem;color:var(--text-light);">Progress</span>
+                    <span style="font-size:0.75rem;font-weight:700;color:var(--primary);">{{ s.progress }}%</span>
+                </div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar {{ 'green' if s.progress >= 70 else ('blue' if s.progress >= 40 else 'orange') }}" style="width:{{ s.progress }}%"></div>
+                </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button onclick="document.getElementById('prog{{ s.user_id }}').style.display='flex'" class="btn btn-primary btn-xs"><i class="fas fa-edit"></i> Progress</button>
+                <a href="{{ url_for('guide_documents') }}" class="btn btn-outline btn-xs"><i class="fas fa-file-alt"></i> Docs</a>
+                <a href="{{ url_for('schedule_review') }}" class="btn btn-outline btn-xs"><i class="fas fa-calendar-plus"></i> Review</a>
+                {% if s.status != 'completed' %}
+                <button onclick="document.getElementById('comp{{ s.user_id }}').style.display='flex'" class="btn btn-success btn-xs"><i class="fas fa-trophy"></i> Complete</button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- UPDATE PROGRESS MODAL -->
+        <div id="prog{{ s.user_id }}" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;align-items:center;justify-content:center;">
+            <div style="background:#fff;border-radius:14px;padding:28px;max-width:400px;width:90%;">
+                <h3 style="font-family:'Playfair Display',serif;color:var(--primary);margin-bottom:20px;">Update Progress — {{ s.name }}</h3>
+                <form method="POST" action="{{ url_for('update_progress', student_id=s.user_id) }}">
+                    <input type="hidden" name="completed" value="">
+                    <div class="form-group">
+                        <label class="form-label">Progress (%)</label>
+                        <input type="range" name="progress" min="0" max="100" value="{{ s.progress }}" class="form-control" style="padding:6px;" oninput="document.getElementById('pval{{ s.user_id }}').textContent=this.value+'%'">
+                        <p style="text-align:center;font-size:1.1rem;font-weight:700;color:var(--primary);margin-top:6px;" id="pval{{ s.user_id }}">{{ s.progress }}%</p>
+                    </div>
+                    <div style="display:flex;gap:10px;">
+                        <button type="button" onclick="document.getElementById('prog{{ s.user_id }}').style.display='none'" class="btn btn-outline" style="flex:1;">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="flex:1;"><i class="fas fa-save"></i> Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- COMPLETE PROJECT MODAL -->
+        <div id="comp{{ s.user_id }}" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;align-items:center;justify-content:center;">
+            <div style="background:#fff;border-radius:14px;padding:28px;max-width:400px;width:90%;">
+                <div style="text-align:center;margin-bottom:20px;">
+                    <i class="fas fa-trophy" style="font-size:2.5rem;color:#f39c12;margin-bottom:8px;display:block;"></i>
+                    <h3 style="font-family:'Playfair Display',serif;color:var(--primary);">Mark Project Complete</h3>
+                    <p style="color:var(--text-light);font-size:0.85rem;margin-top:6px;">This will send a congratulations message to {{ s.name }}</p>
+                </div>
+                <form method="POST" action="{{ url_for('update_progress', student_id=s.user_id) }}">
+                    <input type="hidden" name="completed" value="yes">
+                    <div class="form-group">
+                        <label class="form-label">Final Score (out of 100)</label>
+                        <input type="number" name="final_score" class="form-control" min="0" max="100" placeholder="85" required>
+                    </div>
+                    <div style="display:flex;gap:10px;">
+                        <button type="button" onclick="document.getElementById('comp{{ s.user_id }}').style.display='none'" class="btn btn-outline" style="flex:1;">Cancel</button>
+                        <button type="submit" class="btn btn-success" style="flex:1;"><i class="fas fa-check-circle"></i> Mark Complete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-users"></i><p>No students assigned yet.<br>Accept student requests to get started.</p></div>
+    {% endif %}
+</div>
+{% endblock %}

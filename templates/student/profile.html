@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('student_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('student_project') }}" class="nav-item"><i class="fas fa-project-diagram"></i><span>My Project</span></a>
+<a href="{{ url_for('student_guides') }}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i><span>Guide List</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('student_documents') }}" class="nav-item"><i class="fas fa-file-upload"></i><span>Submit Documents</span></a>
+<a href="{{ url_for('student_reviews') }}" class="nav-item"><i class="fas fa-calendar-check"></i><span>Review Schedule</span></a>
+<a href="{{ url_for('student_feedback') }}" class="nav-item"><i class="fas fa-comments"></i><span>Feedback</span></a>
+<a href="{{ url_for('student_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conferences</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('student_profile') }}" class="nav-item active"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<div class="grid-2" style="align-items:start;">
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-edit" style="color:var(--accent);margin-right:8px;"></i>Edit Profile</h3></div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" name="name" class="form-control" value="{{ user.name }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-control" value="{{ user.email }}" disabled style="background:#f8fafc;color:var(--text-light);">
+                    <p style="font-size:0.72rem;color:var(--text-light);margin-top:3px;">Email cannot be changed</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="tel" name="phone" class="form-control" value="{{ user.phone or '' }}" placeholder="+91 XXXXXXXXXX">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select name="department" class="form-control">
+                        <option value="">Select Department</option>
+                        {% for dept in ['Computer Science','Information Technology','Electronics & Communication','Mechanical Engineering','Civil Engineering','Data Science','Artificial Intelligence','Cyber Security'] %}
+                        <option value="{{ dept }}" {{ 'selected' if user.department == dept else '' }}>{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <div>
+        <div class="card mb-20">
+            <div class="card-body" style="text-align:center;padding:32px;">
+                <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#2a5298,#1a3a5c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:2rem;font-weight:700;margin:0 auto 16px;">{{ user.name[0] | upper }}</div>
+                <h3 style="font-size:1.2rem;font-weight:700;color:var(--primary);margin-bottom:4px;">{{ user.name }}</h3>
+                <p style="color:var(--text-light);font-size:0.85rem;margin-bottom:8px;">{{ user.email }}</p>
+                <span class="badge badge-primary" style="margin-bottom:16px;"><i class="fas fa-user-graduate"></i> Student</span>
+                <div style="background:#f8fafc;border-radius:10px;padding:16px;text-align:left;">
+                    <div style="margin-bottom:10px;"><p style="font-size:0.72rem;color:var(--text-light);font-weight:700;text-transform:uppercase;letter-spacing:0.7px;">Department</p><p style="font-size:0.85rem;color:var(--text);margin-top:2px;">{{ user.department or 'Not set' }}</p></div>
+                    <div style="margin-bottom:10px;"><p style="font-size:0.72rem;color:var(--text-light);font-weight:700;text-transform:uppercase;letter-spacing:0.7px;">Phone</p><p style="font-size:0.85rem;color:var(--text);margin-top:2px;">{{ user.phone or 'Not set' }}</p></div>
+                    <div><p style="font-size:0.72rem;color:var(--text-light);font-weight:700;text-transform:uppercase;letter-spacing:0.7px;">Member Since</p><p style="font-size:0.85rem;color:var(--text);margin-top:2px;">{{ user.created_at[:10] }}</p></div>
+                </div>
+            </div>
+        </div>
+        {% if profile %}
+        <div class="card">
+            <div class="card-header"><h3 style="font-size:0.9rem;">Project Info</h3></div>
+            <div class="card-body">
+                <div style="margin-bottom:12px;"><p style="font-size:0.72rem;color:var(--text-light);font-weight:600;text-transform:uppercase;">Project</p><p style="font-size:0.85rem;">{{ profile.project_title or '—' }}</p></div>
+                <div style="margin-bottom:12px;"><p style="font-size:0.72rem;color:var(--text-light);font-weight:600;text-transform:uppercase;">Progress</p>
+                    <div class="progress-bar-wrap mt-4"><div class="progress-bar blue" style="width:{{ profile.progress }}%"></div></div>
+                    <p style="font-size:0.75rem;color:var(--text-light);margin-top:3px;">{{ profile.progress }}% complete</p>
+                </div>
+                <div><p style="font-size:0.72rem;color:var(--text-light);font-weight:600;text-transform:uppercase;">Status</p>
+                <span class="badge {{ 'badge-success' if profile.status == 'completed' else 'badge-info' }}">{{ profile.status | capitalize }}</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

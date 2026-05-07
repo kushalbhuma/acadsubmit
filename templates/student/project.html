@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}My Project{% endblock %}
+{% block page_title %}My Project{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('student_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('student_project') }}" class="nav-item active"><i class="fas fa-project-diagram"></i><span>My Project</span></a>
+<a href="{{ url_for('student_guides') }}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i><span>Guide List</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('student_documents') }}" class="nav-item"><i class="fas fa-file-upload"></i><span>Submit Documents</span></a>
+<a href="{{ url_for('student_reviews') }}" class="nav-item"><i class="fas fa-calendar-check"></i><span>Review Schedule</span></a>
+<a href="{{ url_for('student_feedback') }}" class="nav-item"><i class="fas fa-comments"></i><span>Feedback</span></a>
+<a href="{{ url_for('student_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conferences</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('student_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<div class="grid-2 mb-20">
+    <!-- EDIT PROJECT DETAILS -->
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-edit" style="color:var(--accent);margin-right:8px;"></i>Project Details</h3></div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="form-group">
+                    <label class="form-label">Project Title</label>
+                    <input type="text" name="project_title" class="form-control" value="{{ profile.project_title if profile else '' }}" placeholder="Enter project title">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Keywords <span style="color:var(--text-light);font-weight:400;">(comma separated)</span></label>
+                    <input type="text" name="keywords" class="form-control" value="{{ profile.keywords if profile else '' }}" placeholder="Machine Learning, Python, Flask">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Team Members</label>
+                    <input type="text" name="team_members" class="form-control" value="{{ profile.team_members if profile else '' }}" placeholder="Names of team members">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Expected End Date</label>
+                    <input type="date" name="end_date" class="form-control" value="{{ profile.end_date if profile else '' }}">
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- GUIDE DETAILS -->
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-user-tie" style="color:var(--primary-light);margin-right:8px;"></i>Guide Details</h3></div>
+        <div class="card-body">
+            {% if guide %}
+            <div style="text-align:center;padding:16px 0 20px;">
+                <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#2a5298,#1a3a5c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.8rem;font-weight:700;margin:0 auto 12px;">{{ guide.name[0] }}</div>
+                <h3 style="font-size:1.1rem;font-weight:700;color:var(--primary);">{{ guide.name }}</h3>
+                <p style="color:var(--text-light);font-size:0.85rem;">{{ guide.email }}</p>
+                <p style="color:var(--text-light);font-size:0.82rem;">{{ guide.department }}</p>
+            </div>
+            <hr>
+            <div style="margin-bottom:12px;">
+                <p style="font-size:0.75rem;color:var(--text-light);font-weight:700;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;">Expertise Areas</p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    {% for area in guide.expertise_areas.split(',') %}
+                    <span style="background:rgba(42,82,152,0.1);color:var(--primary-light);padding:3px 10px;border-radius:20px;font-size:0.75rem;font-weight:600;">{{ area.strip() }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% if guide.publications %}
+            <div>
+                <p style="font-size:0.75rem;color:var(--text-light);font-weight:700;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px;">Publications</p>
+                <p style="font-size:0.82rem;color:var(--text);">{{ guide.publications }}</p>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-user-plus"></i>
+                <p>No guide assigned yet.<br>Browse guides to find your match.</p>
+                <a href="{{ url_for('student_guides') }}" class="btn btn-primary" style="margin-top:12px;"><i class="fas fa-search"></i> Find Guide</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- MILESTONES -->
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-flag-checkered" style="color:var(--accent);margin-right:8px;"></i>Project Milestones</h3></div>
+    <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">
+            {% for m in milestones %}
+            <div style="border:1.5px solid {{ '#27ae60' if m.status == 'completed' else ('#e74c3c' if m.status == 'missed' else '#dde3ea') }};border-radius:10px;padding:16px;background:{{ 'rgba(39,174,96,0.04)' if m.status == 'completed' else ('rgba(231,76,60,0.04)' if m.status == 'missed' else '#fff') }}">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <div style="width:36px;height:36px;border-radius:50%;background:{{ 'rgba(39,174,96,0.15)' if m.status == 'completed' else ('rgba(231,76,60,0.15)' if m.status == 'missed' else 'rgba(243,156,18,0.15)') }};display:flex;align-items:center;justify-content:center;">
+                        <i class="fas {{ 'fa-check' if m.status == 'completed' else ('fa-times' if m.status == 'missed' else 'fa-hourglass-half') }}" style="color:{{ '#27ae60' if m.status == 'completed' else ('#e74c3c' if m.status == 'missed' else '#f39c12') }};font-size:0.85rem;"></i>
+                    </div>
+                    <span class="badge {{ 'badge-success' if m.status == 'completed' else ('badge-danger' if m.status == 'missed' else 'badge-warning') }}">{{ m.status | capitalize }}</span>
+                </div>
+                <h4 style="font-size:0.9rem;font-weight:700;color:var(--primary);margin-bottom:4px;">{{ m.title }}</h4>
+                <p style="font-size:0.75rem;color:var(--text-light);"><i class="fas fa-calendar" style="margin-right:4px;"></i>Due: {{ m.due_date }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

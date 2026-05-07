@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Conference Manager{% endblock %}
+{% block page_title %}Conference Manager{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('guide_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('guide_students') }}" class="nav-item"><i class="fas fa-users"></i><span>My Students</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('guide_documents') }}" class="nav-item"><i class="fas fa-file-alt"></i><span>Document Review</span></a>
+<a href="{{ url_for('schedule_review') }}" class="nav-item"><i class="fas fa-calendar-plus"></i><span>Schedule Review</span></a>
+<a href="{{ url_for('guide_conferences') }}" class="nav-item active"><i class="fas fa-microphone-alt"></i><span>Conference Mgr</span></a>
+<a href="{{ url_for('guide_analytics') }}" class="nav-item"><i class="fas fa-chart-bar"></i><span>Analytics</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('guide_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<div class="grid-2 mb-20" style="align-items:start;">
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-plus-circle" style="color:var(--accent);margin-right:8px;"></i>Add Conference</h3></div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="form-group">
+                    <label class="form-label">Conference Title *</label>
+                    <input type="text" name="title" class="form-control" placeholder="e.g., International Conference on AI" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Organizer</label>
+                    <input type="text" name="organizer" class="form-control" placeholder="e.g., IEEE, Springer">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Venue</label>
+                    <input type="text" name="venue" class="form-control" placeholder="City, Country / Online">
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Conference Date</label>
+                        <input type="date" name="date" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Submission Deadline</label>
+                        <input type="date" name="deadline" class="form-control">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="3" placeholder="Brief description about the conference and relevance..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Website URL</label>
+                    <input type="url" name="url" class="form-control" placeholder="https://conference.example.com">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fas fa-microphone"></i> Post Conference</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3><i class="fas fa-list" style="color:var(--primary-light);margin-right:8px;"></i>Posted Conferences ({{ conferences | length }})</h3></div>
+        <div class="card-body" style="padding:0;">
+            {% if conferences %}
+            {% for conf in conferences %}
+            <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+                    <div style="flex:1;">
+                        <p style="font-size:0.9rem;font-weight:700;color:var(--primary);margin-bottom:4px;">{{ conf.title }}</p>
+                        <p style="font-size:0.75rem;color:var(--text-light);margin-bottom:4px;"><i class="fas fa-building" style="margin-right:4px;"></i>{{ conf.organizer or '—' }} &nbsp;•&nbsp; <i class="fas fa-map-marker-alt" style="margin-right:4px;"></i>{{ conf.venue or '—' }}</p>
+                        <p style="font-size:0.75rem;color:var(--text-light);"><i class="fas fa-calendar" style="margin-right:4px;"></i>{{ conf.date or '—' }}
+                        {% if conf.deadline %}&nbsp;•&nbsp;<span style="color:var(--danger);"><i class="fas fa-hourglass-end" style="margin-right:3px;"></i>Deadline: {{ conf.deadline }}</span>{% endif %}</p>
+                    </div>
+                    <form method="POST" action="{{ url_for('delete_conference', conf_id=conf.id) }}" onsubmit="return confirm('Delete this conference?')">
+                        <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><i class="fas fa-microphone-slash"></i><p>No conferences posted yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Guide Allocation{% endblock %}
+{% block page_title %}Guide Allocation{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Administration</span>
+<a href="{{ url_for('admin_dashboard') }}" class="nav-item"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+<a href="{{ url_for('admin_users') }}" class="nav-item"><i class="fas fa-users-cog"></i><span>Users</span></a>
+<a href="{{ url_for('admin_allocation') }}" class="nav-item active"><i class="fas fa-sitemap"></i><span>Guide Allocation</span></a>
+<a href="{{ url_for('admin_blockchain') }}" class="nav-item"><i class="fas fa-link"></i><span>Blockchain</span></a>
+<a href="{{ url_for('admin_analytics') }}" class="nav-item"><i class="fas fa-chart-pie"></i><span>Analytics</span></a>
+{% endblock %}
+{% block content %}
+{% if not allocation_data %}
+<div class="card">
+    <div class="empty-state" style="padding:60px;">
+        <i class="fas fa-check-circle" style="color:var(--success);"></i>
+        <p style="font-size:1rem;font-weight:600;color:var(--success);">All students have been assigned a guide!</p>
+        <p style="margin-top:6px;">No unallocated students at the moment.</p>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info"><i class="fas fa-info-circle"></i>{{ allocation_data|length }} student(s) need guide assignment. Match scores are calculated from keyword vs expertise overlap.</div>
+
+{% for item in allocation_data %}
+<div class="card mb-20">
+    <!-- STUDENT HEADER -->
+    <div style="background:linear-gradient(135deg,rgba(26,58,92,0.04),rgba(42,82,152,0.06));padding:20px 24px;border-bottom:1px solid var(--border);border-radius:14px 14px 0 0;">
+        <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+            <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#2a5298,#1a3a5c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.2rem;font-weight:700;flex-shrink:0;">{{ item.student.name[0] }}</div>
+            <div style="flex:1;">
+                <h3 style="font-size:1rem;font-weight:700;color:var(--primary);margin-bottom:3px;">{{ item.student.name }}</h3>
+                <p style="font-size:0.78rem;color:var(--text-light);">{{ item.student.email }} &nbsp;•&nbsp; {{ item.student.department or 'N/A' }}</p>
+                <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:0.75rem;color:var(--text-light);">📌 Project: <strong style="color:var(--text);">{{ item.student.project_title or 'Not set' }}</strong></span>
+                    {% if item.student.keywords %}
+                    <span style="font-size:0.75rem;color:var(--text-light);">🔑 Keywords: <strong style="color:var(--primary-light);">{{ item.student.keywords }}</strong></span>
+                    {% endif %}
+                </div>
+            </div>
+            <span class="badge badge-warning"><i class="fas fa-exclamation-circle"></i> Unassigned</span>
+        </div>
+    </div>
+
+    <!-- GUIDE MATCHING GRID -->
+    <div class="card-body">
+        <p style="font-size:0.78rem;color:var(--text-light);font-weight:700;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;">Available Guides — Ranked by Match Score</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">
+            {% for g in item.guide_scores %}
+            <div style="border:2px solid {{ '#27ae60' if g.score >= 70 else ('#f39c12' if g.score >= 40 else '#dde3ea') }};border-radius:10px;padding:14px;background:{{ 'rgba(39,174,96,0.03)' if g.score >= 70 else ('rgba(243,156,18,0.02)' if g.score >= 40 else '#fff') }};">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+                    <div>
+                        <p style="font-size:0.88rem;font-weight:700;color:var(--primary);">{{ g.name }}</p>
+                        <p style="font-size:0.72rem;color:var(--text-light);margin-top:2px;">{{ g.expertise[:60] }}{% if g.expertise|length > 60 %}...{% endif %}</p>
+                    </div>
+                    <div style="text-align:center;min-width:48px;">
+                        <div style="width:44px;height:44px;border-radius:50%;background:{{ 'rgba(39,174,96,0.15)' if g.score >= 70 else ('rgba(243,156,18,0.15)' if g.score >= 40 else 'rgba(231,76,60,0.15)') }};display:flex;align-items:center;justify-content:center;">
+                            <span style="font-size:0.88rem;font-weight:800;color:{{ '#27ae60' if g.score >= 70 else ('#f39c12' if g.score >= 40 else '#e74c3c') }};">{{ g.score }}%</span>
+                        </div>
+                        <p style="font-size:0.6rem;color:var(--text-light);margin-top:2px;">match</p>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:0.75rem;">
+                    <span style="color:var(--text-light);">Slots: <strong style="color:{{ '#27ae60' if g.slots > 0 else '#e74c3c' }};">{{ g.slots }} left</strong></span>
+                    <span class="badge {{ 'badge-success' if g.available else 'badge-danger' }}">{{ 'Open' if g.available else 'Closed' }}</span>
+                </div>
+                {% if g.slots > 0 and g.available %}
+                <form method="POST" action="{{ url_for('assign_guide') }}">
+                    <input type="hidden" name="student_id" value="{{ item.student.user_id }}">
+                    <input type="hidden" name="guide_id" value="{{ g.id }}">
+                    <button type="submit" class="btn btn-sm {{ 'btn-success' if g.score >= 70 else 'btn-primary' }}" style="width:100%;" onclick="return confirm('Assign {{ item.student.name }} to {{ g.name }}?')">
+                        <i class="fas fa-user-plus"></i> Assign Guide
+                    </button>
+                </form>
+                {% else %}
+                <button class="btn btn-outline btn-sm" style="width:100%;" disabled><i class="fas fa-ban"></i> Not Available</button>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- ALL GUIDES SUMMARY -->
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-chalkboard-teacher" style="color:var(--accent);margin-right:8px;"></i>All Registered Guides</h3></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Guide</th><th>Expertise Areas</th><th>Students</th><th>Capacity</th><th>Slots Left</th><th>Availability</th></tr></thead>
+            <tbody>
+                {% for g in guides %}
+                <tr>
+                    <td><strong>{{ g.name }}</strong><br><span style="font-size:0.75rem;color:var(--text-light);">{{ g.email }}</span></td>
+                    <td style="font-size:0.78rem;max-width:220px;color:var(--text-light);">{{ g.expertise_areas or '—' }}</td>
+                    <td style="text-align:center;"><strong>{{ g.current_students or 0 }}</strong></td>
+                    <td style="text-align:center;">{{ g.max_capacity }}</td>
+                    <td style="text-align:center;">
+                        <strong style="color:{{ '#27ae60' if (g.max_capacity - (g.current_students or 0)) > 0 else '#e74c3c' }};">
+                            {{ g.max_capacity - (g.current_students or 0) }}
+                        </strong>
+                    </td>
+                    <td><span class="badge {{ 'badge-success' if g.available else 'badge-danger' }}">{{ 'Open' if g.available else 'Closed' }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

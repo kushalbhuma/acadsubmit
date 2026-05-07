@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Document Review{% endblock %}
+{% block page_title %}Document Review{% endblock %}
+{% block sidebar %}
+<span class="nav-label">Main</span>
+<a href="{{ url_for('guide_dashboard') }}" class="nav-item"><i class="fas fa-th-large"></i><span>Dashboard</span></a>
+<a href="{{ url_for('guide_students') }}" class="nav-item"><i class="fas fa-users"></i><span>My Students</span></a>
+<span class="nav-label">Academic</span>
+<a href="{{ url_for('guide_documents') }}" class="nav-item active"><i class="fas fa-file-alt"></i><span>Document Review</span></a>
+<a href="{{ url_for('schedule_review') }}" class="nav-item"><i class="fas fa-calendar-plus"></i><span>Schedule Review</span></a>
+<a href="{{ url_for('guide_conferences') }}" class="nav-item"><i class="fas fa-microphone-alt"></i><span>Conference Mgr</span></a>
+<a href="{{ url_for('guide_analytics') }}" class="nav-item"><i class="fas fa-chart-bar"></i><span>Analytics</span></a>
+<span class="nav-label">Account</span>
+<a href="{{ url_for('guide_profile') }}" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header"><h3><i class="fas fa-file-signature" style="color:var(--accent);margin-right:8px;"></i>Student Submissions</h3>
+        <div style="display:flex;gap:8px;font-size:0.78rem;color:var(--text-light);">
+            <span class="badge badge-warning">{{ documents | selectattr('status','eq','pending') | list | length }} Pending</span>
+            <span class="badge badge-success">{{ documents | selectattr('status','eq','approved') | list | length }} Approved</span>
+            <span class="badge badge-danger">{{ documents | selectattr('status','eq','rejected') | list | length }} Rejected</span>
+        </div>
+    </div>
+    {% if documents %}
+    <div style="display:flex;flex-direction:column;gap:0;">
+        {% for doc in documents %}
+        <div style="padding:18px 24px;border-bottom:1px solid var(--border);">
+            <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+                <!-- FILE ICON -->
+                <div style="width:44px;height:44px;border-radius:10px;background:{{ 'rgba(231,76,60,0.1)' if doc.original_name.endswith('.pdf') else ('rgba(42,82,152,0.1)' if doc.original_name.endswith(('.ppt','.pptx')) else 'rgba(39,174,96,0.1)') }};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="fas {{ 'fa-file-pdf' if doc.original_name.endswith('.pdf') else ('fa-file-powerpoint' if doc.original_name.endswith(('.ppt','.pptx')) else 'fa-file-word') }}" style="color:{{ '#e74c3c' if doc.original_name.endswith('.pdf') else ('#2a5298' if doc.original_name.endswith(('.ppt','.pptx')) else '#27ae60') }};font-size:1.1rem;"></i>
+                </div>
+                <!-- FILE DETAILS -->
+                <div style="flex:1;min-width:200px;">
+                    <p style="font-size:0.9rem;font-weight:700;color:var(--text);">{{ doc.original_name }}</p>
+                    <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap;">
+                        <span style="font-size:0.75rem;color:var(--text-light);"><i class="fas fa-user" style="margin-right:3px;"></i>{{ doc.student_name }}</span>
+                        <span style="font-size:0.75rem;color:var(--text-light);"><i class="fas fa-tag" style="margin-right:3px;"></i>{{ doc.doc_type | replace('_',' ') | title }}</span>
+                        <span style="font-size:0.75rem;color:var(--text-light);"><i class="fas fa-clock" style="margin-right:3px;"></i>{{ doc.submitted_at[:16] }}</span>
+                    </div>
+                    <p style="font-size:0.75rem;color:var(--text-light);margin-top:3px;"><i class="fas fa-project-diagram" style="margin-right:3px;"></i>{{ doc.project_title }}</p>
+                </div>
+                <!-- STATUS -->
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span class="badge {{ 'badge-success' if doc.status == 'approved' else ('badge-danger' if doc.status == 'rejected' else 'badge-warning') }}">
+                        <i class="fas {{ 'fa-check' if doc.status == 'approved' else ('fa-times' if doc.status == 'rejected' else 'fa-clock') }}"></i>
+                        {{ doc.status | capitalize }}
+                    </span>
+                    {% if doc.review_mark %}<span class="badge badge-info">{{ doc.review_mark }}/100</span>{% endif %}
+                    <a href="{{ url_for('download_document', doc_id=doc.id) }}" class="btn btn-outline btn-sm"><i class="fas fa-download"></i> Download</a>
+                    {% if doc.status == 'pending' %}
+                    <button onclick="document.getElementById('rev{{ doc.id }}').style.display='flex'" class="btn btn-primary btn-sm"><i class="fas fa-edit"></i> Review</button>
+                    {% endif %}
+                </div>
+            </div>
+            {% if doc.review_comment %}
+            <div style="margin-top:10px;padding:10px;background:#f8fafc;border-radius:8px;border-left:3px solid var(--info);">
+                <p style="font-size:0.78rem;color:var(--text-light);font-weight:600;margin-bottom:2px;">Review Comment:</p>
+                <p style="font-size:0.82rem;color:var(--text);">{{ doc.review_comment }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- REVIEW MODAL -->
+        <div id="rev{{ doc.id }}" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;align-items:center;justify-content:center;">
+            <div style="background:#fff;border-radius:14px;padding:28px;max-width:460px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+                <h3 style="font-family:'Playfair Display',serif;color:var(--primary);margin-bottom:6px;">Review Document</h3>
+                <p style="font-size:0.82rem;color:var(--text-light);margin-bottom:20px;">{{ doc.original_name }} — {{ doc.student_name }}</p>
+                <form method="POST" action="{{ url_for('review_document', doc_id=doc.id) }}">
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-control">
+                            <option value="approved">✅ Approve</option>
+                            <option value="rejected">❌ Reject</option>
+                            <option value="revision">🔄 Needs Revision</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mark (out of 100)</label>
+                        <input type="number" name="mark" class="form-control" min="0" max="100" placeholder="85">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Review Comment</label>
+                        <textarea name="comment" class="form-control" rows="3" placeholder="Provide detailed feedback for the student..."></textarea>
+                    </div>
+                    <div style="display:flex;gap:10px;">
+                        <button type="button" onclick="document.getElementById('rev{{ doc.id }}').style.display='none'" class="btn btn-outline" style="flex:1;">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="flex:1;"><i class="fas fa-paper-plane"></i> Submit Review</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-file-alt"></i><p>No documents submitted by your students yet.</p></div>
+    {% endif %}
+</div>
+{% endblock %}
